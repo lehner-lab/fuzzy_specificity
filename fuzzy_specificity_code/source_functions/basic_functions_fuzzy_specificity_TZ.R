@@ -66,6 +66,26 @@ zappo_col_scheme = make_col_scheme(chars=c('A', 'I', 'L', 'M', 'V',
                                           '#F9CB64','#F9CB64',
                                           '#74B6B7', '#74B6B7','#74B6B7'))
 
+reprogrammed_vars_colour_vec <- c("#FBFFB2", "#FBFFB2","#FBFFB2",
+                                  "#FCAC6D","#FCAC6D","#FCAC6D","#FCAC6D","#FCAC6D","#FCAC6D",
+                                  "#F35F4A","#F35F4A","#F35F4A","#F35F4A",
+                                  "#C62B5B","#C62B5B",
+                                  "#991C7E",
+                                  "#bfbdffff","#bfbdffff",
+                                  "black")
+names(reprogrammed_vars_colour_vec) <- c("L379G_V0I","L379G_V0M","L379G_V0L",
+                                         "N326R_S-1N", "N326R_S-1M", "N326R_S-1L", "N326R_S-1W", "N326R_S-1D", "N326R_S-1I",
+                                         "H372G_T-2Y", "H372G_T-2W", "H372G_T-2F", "H372G_T-2R",
+                                         "S339D_Q-3K", "S339D_Q-3R",
+                                         "E331N_K-4E", 
+                                         "V328R_Y-5D", "V328R_Y-5E",
+                                         "non_matching")
+matching_pdz_cript_vars_colour_vec <- c("#440154FF", "#46337EFF", "#365C8DFF", "#277F8EFF","#1FA187FF","#4AC16DFF", "#9FDA3AFF","#FDE725FF")
+matching_pdz_cript_vars_colour_vec_alt <- c()
+names(matching_pdz_cript_vars_colour_vec) <- c("stop","0","1","2","3","4","5","6")
+wt_ligand_repro_scale <- c("#C3FF40", "orangered")
+
+
 ####################################################################################################################################
 ###############sequence stuff#######################################################################################################
 ####################################################################################################################################
@@ -136,6 +156,10 @@ names(cript_cols_matrix) <- order_cript
 cript_n_pos_pairs <- c("1_2", "1_3", "1_4", "2_3", "2_4", "3_4")
 cript_c_pos_pairs <- c("5_6", "5_7", "5_8", "6_7", "6_8", "7_8")
 cript_cross_pos_pairs <- c("1_5","1_6","1_7","1_8","2_5", "2_6", "2_7", "2_8", "3_5", "3_6", "3_7", "3_8", "4_5", "4_6", "4_7", "4_8")
+get_pdz_reprogrammed_positions_reprodata <- function(x){
+  repro_sites <- c2s(s2c(x)[c(328-325,331-325,339-325,372-325,326-325,379-325)])
+  return(repro_sites)
+}
 ####################################################################################################################################
 ###############general calculations#################################################################################################
 ####################################################################################################################################
@@ -447,6 +471,183 @@ make_gg_density_fit_general <- function(x){
                     color="WT"), linetype="dashed")+
     scale_color_manual(name=" ",values=c(WT="black"), labels=c("Wildtype"))
 }
+make_pheat_fitness_dm <- function(x, mut_1_y, mut_2_y){
+  double_mut_only <- x[which(x$Nham_aa==2),]
+  #compute double mutant positions/ids
+  double_mut_diffs <- lapply(double_mut_only$aa_seq, FUN=list.string.diff, x$aa_seq[which(x$WT==T)])
+  double_mut_df_mut1 <- NULL
+  for (i in 1:length(double_mut_diffs)){
+    double_mut_df_mut1[i] <- paste(double_mut_diffs[[i]][1,]$poly.seq.b, double_mut_diffs[[i]][1,]$position, double_mut_diffs[[i]][1,]$poly.seq.a, sep="")
+  }
+  double_mut_df_mut2 <- NULL
+  for (i in 1:length(double_mut_diffs)){
+    double_mut_df_mut2[i] <- paste(double_mut_diffs[[i]][2,]$poly.seq.b, double_mut_diffs[[i]][2,]$position, double_mut_diffs[[i]][2,]$poly.seq.a, sep="")
+  }
+  #double mut heatmap
+  double_mut_df <- data.frame(double_mut_only$fitness)
+  colnames(double_mut_df) <- "fitness"
+  double_mut_df$mut1 <- as.character(unlist(lapply(double_mut_df_mut1, change_mut_numbers, mut_1_y)))
+  double_mut_df$mut2 <- as.character(unlist(lapply(double_mut_df_mut2, change_mut_numbers, mut_2_y)))
+  order_mut_1 <- double_mut_df$mut1[order(unlist(lapply(double_mut_df$mut1, get_mut_pos)), decreasing=T)]
+  order_mut_2 <- double_mut_df$mut2[order(unlist(lapply(double_mut_df$mut2, get_mut_pos)), decreasing=T)]
+  pheat_dm <- ggplot(double_mut_df, aes(x=factor(mut1, levels=unique(order_mut_1)), y=factor(mut2, levels=unique(order_mut_2))))+
+    geom_tile(aes(fill=fitness))+
+    scale_fill_gradient2(low="midnightblue", mid="white", high="sienna1", na.value="lightgrey", midpoint=0, name="fitness")+
+    scale_x_discrete(name="Mutation 1")+
+    scale_y_discrete(name="Mutation 2")+
+    theme(axis.text.x = element_text(size = 8,
+                                     vjust = 0.5,
+                                     hjust = 0.5,
+                                     angle = 90),
+          axis.text.y = element_text(size = 8,
+                                     vjust = 0.5,
+                                     hjust = 0.5,
+                                     angle = 0),
+          panel.border = element_blank(),
+          panel.grid.major = element_blank(),
+          panel.grid.minor = element_blank())
+  pheat_dm
+}
+
+make_gg_density_with_aa_ham_wstop <- function(insert_df,stop_df,x,y,what_to_print){
+  insert_df <- as.data.frame(insert_df)
+  df_x <- data.frame(y_fitness=insert_df[, as.character(x)], x_aaham=insert_df[,as.character(y)], stop_or_not=insert_df$STOP)
+  if(length(which(df_x$stop_or_not==T))>0){
+    df_x <- df_x[-which(df_x$stop_or_not==T),]
+  }else{}
+  #stop_df <- data.frame(y_fitness=stop_df$fitness[which(stop_df$STOP==T)], x_aaham=rep("stop", length(stop_df$fitness[which(stop_df$STOP==T)])), stop_or_not=stop_df$STOP[which(stop_df$STOP==T)])
+  #show just the cript stops because not bimodal/more reliable (some of the protein is still expressed in the pdz stop?)
+  stop_df <- data.frame(y_fitness=stop_df$fitness[which(stop_df$stop_cript_pdz=="cript")], x_aaham=rep("stop", length(stop_df$fitness[which(stop_df$stop_cript_pdz=="cript")])), stop_or_not=stop_df$STOP[which(stop_df$stop_cript_pdz=="cript")])
+  df_x <- rbind(stop_df,df_x)
+  df_x$x_aaham <- factor(df_x$x_aaham, levels=c("stop",as.character(min(insert_df[,as.character(y)]):max(insert_df[,as.character(y)]))))
+  #df_x$x_aaham <- factor(df_x$x_aaham, levels=c("stop",1:6))
+  sample_size_each_group <- table(df_x$x_aaham)
+  colour_vec_manual <- c("black",viridis(length(unique(df_x$x_aaham))-1))
+  names(colour_vec_manual) <- levels(df_x$x_aaham)
+  p <- ggplot(df_x, aes(x=y_fitness, fill=x_aaham))+
+    geom_density(alpha=0.4,)+ 
+    #geom_point(alpha=0.4,size=1.5,pch=21)+
+    theme(element_text(size=12, family="serif"))+
+    theme_bw() +
+    #scale_fill_manual(name=as.character(y), aesthetics = "fill", values=viridis(length(levels(df_x$x_aaham))), labels=paste(levels(df_x$x_aaham)," | n=",as.vector(sample_size_each_group),sep=""))+
+    scale_fill_manual(name=" ", aesthetics = "fill", values=colour_vec_manual[order(levels(df_x$x_aaham))])+
+    xlab(as.character(y))+ylab("Fitness")+
+    scale_x_continuous(limits=c(-3.05,1.53))+
+    #scale_x_continuous(limits = c(min(df_x$y_fitness),max(df_x$y_fitness)))
+    theme(text=element_text(size=9))+
+    geom_vline(xintercept = 0,linetype="dashed")
+  #theme(legend.position = "none")
+  if(what_to_print=="plot"){
+    return(p)
+  }else{
+    if(what_to_print=="df_tab"){
+      return(df_x)
+    }}
+}
+make_gg_density_with_aa_ham <- function(insert_df,x,y){
+  insert_df <- as.data.frame(insert_df)
+  df_x <- data.frame(x_fitness=insert_df[, as.character(x)], y_aaham=insert_df[,as.character(y)])
+  if(length(which(df_x$stop_or_not==T))>0){
+    df_x <- df_x[-which(df_x$stop_or_not==T),]
+  }else{}
+  df_x$y_aaham <- as.factor(df_x$y_aaham)
+  levels(df_x$y_aaham) <- as.character(min(insert_df[,as.character(y)]):max(insert_df[,as.character(y)]))
+  p <- ggplot(df_x, aes(x=x_fitness, fill=y_aaham)) +
+    geom_density(alpha=0.4)+ 
+    theme(element_text(size=12, family="serif"))+
+    theme_bw() +
+    scale_fill_manual(name=as.character(y),values=viridis(length(unique(insert_df[,as.character(y)]))))+
+    xlab("Fitness")+ylab("Density")
+  scale_x_continuous(limits = c(min(df_x$x_fitness),max(df_x$x_fitness)))
+  theme(text=element_text(size=9))
+  p
+}
+make_aaham_plot_multibar <-function(x,y){
+  df_1 <- data.frame(table(x$Nham_aa))
+  df_2 <- data.frame(table(y))
+  colnames(df_2)[1] <- "Var1"
+  df_1$type <- rep("recovered",nrow(df_1))
+  df_2$type <- rep("designed",nrow(df_2))
+  df_combined <- rbind(df_1,df_2)
+  colour_values <- c("white", "midnightblue")
+  names(colour_values) <- c("designed","recovered")
+  ggplot(df_combined)+
+    geom_bar(aes(x=Var1, y=Freq, fill=type), stat="identity", position="dodge",colour="black")+
+    scale_fill_manual(values=colour_values)+
+    theme_classic()+
+    scale_x_discrete(name="AA Hamming distance")+
+    scale_y_continuous(name=(paste("No. of variants | total =", nrow(x), " of ", length(y), sep="")))
+}
+make_gg_scatterplot_choose_cor <- function(xaxis, yaxis, xname, yname, cor_method){
+  r_value <- paste(cor_method,"r",round((cor(x=xaxis, y=yaxis, method = cor_method)), digits=3), " | N =", length(xaxis), sep=" ")
+  ggplot()+
+    geom_hex(aes(y=yaxis, x=xaxis), bins=60) +
+    scale_fill_gradientn(colours = viridis(256, option = "B"))+
+    xlab(as.character(xname)) + ylab(as.character(yname)) +
+    theme(plot.title = element_text(size=12, family="serif")) + 
+    theme_bw()+
+    theme(legend.key.width = unit(0.3, "cm"))+
+    ggtitle(r_value)
+}
+#same as above with subset colored rather than density plot
+make_gg_scatterplot_choose_cor_withsubset <- function(df, xaxis, yaxis, xname, yname, cor_method,which_sub,col_vec){
+  r_value <- paste(cor_method,"r",round((cor(x=xaxis, y=yaxis, method = cor_method)), digits=3), " | N =", length(xaxis), sep=" ")
+  ggplot(df, aes(x=xaxis,y=yaxis, fill=factor(which_sub)))+
+    geom_point(shape=21,size=1.5,alpha=0.6)+
+    scale_fill_manual(name=" ",values = col_vec)+
+    xlab(as.character(xname)) + ylab(as.character(yname)) +
+    theme(plot.title = element_text(size=12, family="serif")) + 
+    theme_bw()+
+    theme(legend.key.width = unit(0.3, "cm"))+
+    ggtitle(r_value)
+}
+make_gg_violin_with_aa_ham_wstop_sampsize_dots_flipped <- function(insert_df,stop_df,x,y,what_to_print,dots_or_not){
+  insert_df <- as.data.frame(insert_df)
+  df_x <- data.frame(y_fitness=insert_df[, as.character(x)], x_aaham=insert_df[,as.character(y)], stop_or_not=insert_df$STOP)
+  if(length(which(df_x$stop_or_not==T))>0){
+    df_x <- df_x[-which(df_x$stop_or_not==T),]
+  }else{}
+  stop_df <- data.frame(y_fitness=stop_df$fitness[which(stop_df$STOP==T)], x_aaham=rep("stop", length(stop_df$fitness[which(stop_df$STOP==T)])), stop_or_not=stop_df$STOP[which(stop_df$STOP==T)])
+  df_x <- rbind(stop_df,df_x)
+  df_x$x_aaham <- factor(df_x$x_aaham, levels=c("stop",as.character(min(insert_df[,as.character(y)]):max(insert_df[,as.character(y)]))))
+  #df_x$x_aaham <- factor(df_x$x_aaham, levels=c("stop",1:6))
+  sample_size_each_group <- table(df_x$x_aaham)
+  colour_vec_manual <- viridis(length(unique(df_x$x_aaham)))
+  names(colour_vec_manual) <- levels(df_x$x_aaham)
+  if(dots_or_not=="dots"){
+    p <- ggplot(df_x, aes(x=x_aaham, y=y_fitness, fill=x_aaham))+
+      geom_violin(alpha=0.4,)+ 
+      geom_point(alpha=0.4,size=1,pch=21)+
+      theme(element_text(size=12, family="serif"))+
+      theme_bw() +
+      #scale_fill_manual(name=as.character(y), aesthetics = "fill", values=viridis(length(levels(df_x$x_aaham))), labels=paste(levels(df_x$x_aaham)," | n=",as.vector(sample_size_each_group),sep=""))+
+      scale_fill_manual(name=" ", aesthetics = "fill", values=colour_vec_manual[order(levels(df_x$x_aaham))])+
+      xlab(as.character(y))+ylab("Fitness")+
+      #scale_y_continuous(limits=c(-3,1.53))+
+      #scale_x_continuous(limits = c(min(df_x$y_fitness),max(df_x$y_fitness)))
+      theme(text=element_text(size=9))+
+      theme(legend.position = "none")
+  }else{
+    p <- ggplot(df_x, aes(x=x_aaham, y=y_fitness, fill=x_aaham))+
+      geom_violin(alpha=0.4,)+ 
+      theme(element_text(size=12, family="serif"))+
+      theme_bw() +
+      #scale_fill_manual(name=as.character(y), aesthetics = "fill", values=viridis(length(levels(df_x$x_aaham))), labels=paste(levels(df_x$x_aaham)," | n=",as.vector(sample_size_each_group),sep=""))+
+      scale_fill_manual(name=" ", aesthetics = "fill", values=colour_vec_manual[order(levels(df_x$x_aaham))])+
+      xlab(as.character(y))+ylab("Fitness")+
+      #scale_y_continuous(limits=c(-3,1.53))+
+      #scale_x_continuous(limits = c(min(df_x$y_fitness),max(df_x$y_fitness)))
+      theme(text=element_text(size=9))+
+      theme(legend.position = "none")
+  }
+  
+  if(what_to_print=="plot"){
+    return(p)
+  }else{
+    if(what_to_print=="df_tab"){
+      return(df_x)
+    }}
+}
 ####################################################################################################################################
 ###############matching################################################################################################################
 ####################################################################################################################################
@@ -469,6 +670,18 @@ match_datasets_dgs <- function(x, y){
                          y_95ci=y$ci95_kcal.mol[y_matched_indices])
     return(df_x_y)
   }else{print("x and y do not match, plz try again")}
+}
+match_and_plot_fitness <- function(x,y, type_of_plot){
+  matched_dataset <- match_datasets(x,y)
+  if(type_of_plot=="density_plot"){
+    plot_matched_data <- make_gg_scatter_with_xy_line(matched_dataset$x_fitness, matched_dataset$y_fitness,
+                                                      xname=deparse(substitute(x)), yname=deparse(substitute(y)))
+  }else{
+    plot_matched_data <- make_scatterplot_errorbars(matched_dataset,matched_dataset$x_fitness, matched_dataset$y_fitness,
+                                                    error_x=0, error_y=0, lbl=" ",
+                                                    xname=deparse(substitute(x)), yname=deparse(substitute(y)))
+  }
+  return(plot_matched_data)
 }
 ####################################################################################################################################
 ###############other################################################################################################################
