@@ -1,7 +1,8 @@
-# A complete map of specificity encoding for a partially fuzzy protein interaction
-Code for "A complete map of specificity encoding for a partially fuzzy protein interaction"
-by Taraneh Zarin and Ben Lehner
-https://www.biorxiv.org/content/10.1101/2024.04.25.591103v1
+# A complete map of specificity encoding enables reprogramming of a protein interaction
+Code for 
+"A complete map of specificity encoding enables reprogramming of a protein interaction"
+by Taraneh Zarin, Cristina Hidalgo-Carcedo and Ben Lehner
+(https://www.biorxiv.org/content/10.1101/2024.04.25.591103v3)
 
 Please download and untar/unzip the required data directory from https://zenodo.org/uploads/11048045
 
