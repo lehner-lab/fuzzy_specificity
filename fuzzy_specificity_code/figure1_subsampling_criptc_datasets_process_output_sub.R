@@ -1,7 +1,7 @@
 ################################################################################################
-#Source code for Figure2 (+ related supplementary material) from 
-#"A complete map of specificity encoding for a partially fuzzy protein interaction"
-#Zarin, T and Lehner, B. 2024
+#Source code for Figure 1 (+ related supplementary material) from 
+#"A complete map of specificity encoding enables reprogramming of a protein interaction"
+#Zarin, T, Hidalgo-Carcedo, C. and Lehner, B. bioRxiv doi: 10.1101/2024.04.25.591103 
 ################################################################################################
 #please download required data (Zenodo link) + see instructions/required packages at 
 #https://github.com/lehner-lab/fuzzy_specificity/
