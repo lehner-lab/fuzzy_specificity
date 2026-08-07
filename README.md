@@ -4,7 +4,7 @@ Code for
 by Taraneh Zarin, Cristina Hidalgo-Carcedo and Ben Lehner
 (https://www.biorxiv.org/content/10.1101/2024.04.25.591103v3)
 
-Please download and untar/unzip the required data directory from https://zenodo.org/records/21827986 [version 2; updated from: https://zenodo.org/records/11048045] to include reprogramming data and modelling results
+Please download and untar/unzip the required data directory from https://zenodo.org/records/21827986 (version 2; updated from: https://zenodo.org/records/11048045  to include reprogramming data and modelling results)
 
 Create a parent directory that contains the data directory above and the fuzzy_specificity_code directory provided here (https://github.com/lehner-lab/fuzzy_specificity/). 
 
